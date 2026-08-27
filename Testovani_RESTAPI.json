@@ -1,0 +1,965 @@
+{
+  "info": {
+    "_postman_id": "61af9c4f-921c-4c3f-bc67-22e973d6ca54",
+    "name": "Testovani_RESTAPI",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://test-app.engeto.cz"
+    },
+    {
+      "key": "login",
+      "value": ""
+    },
+    {
+      "key": "password",
+      "value": ""
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "studentId",
+      "value": ""
+    },
+    {
+      "key": "testEmail",
+      "value": ""
+    },
+    {
+      "key": "nonexistentId",
+      "value": "99999999"
+    },
+    {
+      "key": "optionalEmailStudentId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01_login",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"login\": \"{{login}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "const j = pm.response.json();",
+              "pm.test(\"accessToken je vracen\", function () { pm.expect(j.accessToken).to.be.a(\"string\").and.not.empty; });",
+              "if (j.accessToken) { pm.collectionVariables.set(\"token\", j.accessToken); }",
+              "pm.collectionVariables.set(\"test_01_actual\", String(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02_spatne_prihlaseni",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"login\": \"invalid_user\",\n  \"password\": \"invalid_password\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });",
+              "pm.collectionVariables.set(\"test_02_actual\", String(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03_login_bez_hesla",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"login\": \"{{login}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 422\", function () { pm.response.to.have.status(422); });",
+              "pm.collectionVariables.set(\"test_03_actual\", String(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04_vytvoreni_studenta",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/students",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstName\": \"Test\",\n  \"lastName\": \"Student\",\n  \"email\": \"{{testEmail}}\",\n  \"isEuCitizen\": true,\n  \"zipCode\": \"30100\",\n  \"numberOfFailedStudies\": 0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set(\"testEmail\", `student.test.${Date.now()}@example.com`);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+              "const j = pm.response.json();",
+              "pm.test(\"student id je vraceno\", function () { pm.expect(j.id).to.exist; });",
+              "if (j.id !== undefined) { pm.collectionVariables.set(\"studentId\", String(j.id)); }",
+              "pm.collectionVariables.set(\"test_04_actual\", String(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05_vyhledani_studenta",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/students/{{studentId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.collectionVariables.set(\"test_05_actual\", String(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06_neexistujici_student",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/students/{{nonexistentId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+              "pm.collectionVariables.set(\"test_06_actual\", String(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07_neciselne_id",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/students/abc",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 422\", function () { pm.response.to.have.status(422); });",
+              "pm.collectionVariables.set(\"test_07_actual\", String(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08_get_bez_autorizace",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/students/{{studentId}}",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });",
+              "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+              "pm.collectionVariables.set(\"test_08_actual\", String(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09_get_neplatny_token",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/students/{{studentId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "invalid-token",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });",
+              "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+              "pm.test(\"response code INVALID_TOKEN\", function () { if (j.code !== undefined) pm.expect(j.code).to.eql(\"INVALID_TOKEN\"); });",
+              "pm.collectionVariables.set(\"test_09_actual\", String(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10_uprava_studenta",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/students/{{studentId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstName\": \"TestUpdated\",\n  \"lastName\": \"Student\",\n  \"email\": \"{{testEmail}}\",\n  \"isEuCitizen\": true,\n  \"zipCode\": \"30100\",\n  \"numberOfFailedStudies\": 1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "const j = pm.response.json();",
+              "pm.test(\"isEuCitizen = true\", function () { pm.expect(j.isEuCitizen).to.eql(true); });",
+              "pm.collectionVariables.set(\"test_10_actual\", String(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11_kontrola_po_uprave",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/students/{{studentId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "const j = pm.response.json();",
+              "pm.test(\"isEuCitizen je po PUT true\", function () { pm.expect(j.isEuCitizen).to.eql(true); });",
+              "pm.collectionVariables.set(\"test_11_actual\", String(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12_put_neexistujici_student",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/students/{{nonexistentId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstName\":\"Missing\",\n  \"lastName\":\"Student\",\n  \"email\":\"missing.student@example.com\",\n  \"isEuCitizen\":true,\n  \"zipCode\":\"30100\",\n  \"numberOfFailedStudies\":0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+              "pm.collectionVariables.set(\"test_12_actual\", String(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13_put_bez_autorizace",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/students/{{studentId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstName\":\"Auth\",\n  \"lastName\":\"NoToken\",\n  \"email\":\"{{testEmail}}\",\n  \"isEuCitizen\":true,\n  \"zipCode\":\"30100\",\n  \"numberOfFailedStudies\":1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });",
+              "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+              "pm.collectionVariables.set(\"test_13_actual\", String(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14_put_neplatny_token",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/students/{{studentId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstName\":\"Auth\",\n  \"lastName\":\"NoToken\",\n  \"email\":\"{{testEmail}}\",\n  \"isEuCitizen\":true,\n  \"zipCode\":\"30100\",\n  \"numberOfFailedStudies\":1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "invalid-token",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });",
+              "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+              "pm.test(\"response code INVALID_TOKEN\", function () { if (j.code !== undefined) pm.expect(j.code).to.eql(\"INVALID_TOKEN\"); });",
+              "pm.collectionVariables.set(\"test_14_actual\", String(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15_duplicitni_email",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/students",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstName\":\"Test\",\n  \"lastName\":\"Student\",\n  \"email\":\"{{testEmail}}\",\n  \"isEuCitizen\":true,\n  \"zipCode\":\"30100\",\n  \"numberOfFailedStudies\":0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+              "pm.collectionVariables.set(\"test_15_actual\", String(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16_student_bez_emailu",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/students",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstName\":\"Optional\",\n  \"lastName\":\"Email\",\n  \"isEuCitizen\":true,\n  \"zipCode\":\"30100\",\n  \"numberOfFailedStudies\":0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+              "const j = pm.response.json();",
+              "pm.test(\"email muze byt null\", function () { pm.expect(j.email).to.eql(null); });",
+              "pm.collectionVariables.set(\"test_16_actual\", String(pm.response.code));",
+              "if (j.id !== undefined) { pm.collectionVariables.set(\"optionalEmailStudentId\", String(j.id)); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "17_zaporny_pocet_neuspechu",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/students",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstName\":\"Negative\",\n  \"lastName\":\"FailedStudies\",\n  \"email\":\"negative.{{$timestamp}}@example.com\",\n  \"isEuCitizen\":true,\n  \"zipCode\":\"30100\",\n  \"numberOfFailedStudies\":-1\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 422\", function () { pm.response.to.have.status(422); });",
+              "pm.collectionVariables.set(\"test_17_actual\", String(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "18_post_bez_autorizace",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/students",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstName\":\"Auth\",\n  \"lastName\":\"NoToken\",\n  \"email\":\"auth.notoken.{{$guid}}@example.com\",\n  \"isEuCitizen\":true,\n  \"zipCode\":\"30100\",\n  \"numberOfFailedStudies\":0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });",
+              "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+              "pm.collectionVariables.set(\"test_18_actual\", String(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "19_post_neplatny_token",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/students",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstName\":\"Auth\",\n  \"lastName\":\"NoToken\",\n  \"email\":\"auth.notoken.{{$guid}}@example.com\",\n  \"isEuCitizen\":true,\n  \"zipCode\":\"30100\",\n  \"numberOfFailedStudies\":0\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "invalid-token",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });",
+              "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+              "pm.test(\"response code INVALID_TOKEN\", function () { if (j.code !== undefined) pm.expect(j.code).to.eql(\"INVALID_TOKEN\"); });",
+              "pm.collectionVariables.set(\"test_19_actual\", String(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "20_smazani_studenta",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/students/{{studentId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        },
+        "description": "Po DELETE je skutečné odstranění ověřeno navazujícím GET a SQL kontrolou."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.collectionVariables.set(\"test_20_actual\", String(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "21_get_po_delete",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/students/{{studentId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+              "pm.collectionVariables.set(\"test_21_actual\", String(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "23_delete_neexistujici_student",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/students/{{nonexistentId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+              "pm.collectionVariables.set(\"test_23_actual\", String(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "24_opakovany_delete",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/students/{{studentId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{token}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", function () { pm.response.to.have.status(404); });",
+              "pm.collectionVariables.set(\"test_24_actual\", String(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "25_delete_bez_autorizace",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/students/{{studentId}}",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });",
+              "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+              "pm.collectionVariables.set(\"test_25_actual\", String(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "26_delete_neplatny_token",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": "{{baseUrl}}/students/{{studentId}}",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "invalid-token",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });",
+              "let j = {}; try { j = pm.response.json(); } catch (e) {}",
+              "pm.test(\"response code INVALID_TOKEN\", function () { if (j.code !== undefined) pm.expect(j.code).to.eql(\"INVALID_TOKEN\"); });",
+              "pm.collectionVariables.set(\"test_26_actual\", String(pm.response.code));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
